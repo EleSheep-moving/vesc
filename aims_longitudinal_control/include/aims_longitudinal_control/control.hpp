@@ -30,7 +30,7 @@ struct Config {
     if(k_b<=0||k_c<=0||blend_low>=blend_high||kv<=0||ka<0||derivative_tau<=0||
        source_gap<=0||source_gap>.05||wheel_max_age<=0||wheel_max_age>.1||
        current_min>=0||current_max<=0||current_min < -100||current_max>100||
-       max_speed<=0||max_speed>5||accel_min>=0||accel_max<=0||
+       max_speed<=0||max_speed>8.5||accel_min>=0||accel_max<=0||
        steering_compensation_gain<0||steering_compensation_max_current<0||
        steering_compensation_max_current>100||steering_compensation_max_angle<=0||
        steering_compensation_max_angle>=1.5707963267948966)
