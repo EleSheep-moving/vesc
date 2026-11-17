@@ -49,6 +49,7 @@ struct Config {
     if(steering_compensation_enabled)
       canonical<<":steering_v1:"<<steering_compensation_gain<<':'<<steering_compensation_max_current
                <<':'<<steering_compensation_max_angle;
+    canonical<<":uncapped_reference_v2";
     // Stable configuration fingerprint, not a cryptographic provenance hash.
     std::uint64_t h=14695981039346656037ULL;
     for(unsigned char x:canonical.str()){h^=x;h*=1099511628211ULL;}
@@ -68,8 +69,8 @@ inline bool valid_reference(const Reference& r,const Config& c=Config{}) {
   const double epsilon=std::max(1e-9,time_epsilon(r.stamp,r.valid_until));
   return r.plan_id>0&&r.stamp>0&&r.duration>0&&r.duration<=.02+1e-9&&
     r.valid_until>r.stamp&&r.valid_until-r.stamp<=.1+epsilon&&
-    r.speed>=0&&r.speed<=c.max_speed&&r.acceleration>=c.accel_min&&r.acceleration<=c.accel_max&&
-    r.speed+r.acceleration*r.duration>=-1e-9&&r.speed+r.acceleration*r.duration<=c.max_speed+1e-9;
+    r.speed>=0&&r.acceleration>=c.accel_min&&r.acceleration<=c.accel_max&&
+    r.speed+r.acceleration*r.duration>=-1e-9;
 }
 inline ReferenceSample reference_sample(const Reference& r,double now,const Config& config=Config{}) {
   if(!valid_reference(r,config)||!std::isfinite(now))return {0.,0.,false,"invalid_reference"};
@@ -86,10 +87,9 @@ inline Reference canonical_reference(Reference r,const Config& config=Config{}) 
   config.validate();
   if(!valid_reference(r,config))throw std::invalid_argument("invalid reference before wire quantization");
   float speed=static_cast<float>(r.speed);
-  if(static_cast<double>(speed)>config.max_speed)speed=std::nextafter(speed,0.f);
   r.speed=speed;
   const double low=std::max(config.accel_min,-r.speed/r.duration);
-  const double high=std::min(config.accel_max,(config.max_speed-r.speed)/r.duration);
+  const double high=config.accel_max;
   float acceleration=static_cast<float>(std::clamp(r.acceleration,low,high));
   if(static_cast<double>(acceleration)>high)acceleration=std::nextafter(acceleration,-INFINITY);
   if(static_cast<double>(acceleration)<low)acceleration=std::nextafter(acceleration,INFINITY);

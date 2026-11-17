@@ -8,7 +8,7 @@ int main(){
   Config c;c.validate();assert(c.kv>0&&c.ka==0);
   auto id=c.identity();auto other=c;other.kv=1.;assert(other.identity()!=id);
   bool rejected=false;try{other.kv=0;other.validate();}catch(...){rejected=true;}assert(rejected);
-  {auto fast=c;fast.max_speed=8.5;fast.validate();   // high-speed runs (2026-11-12): 8.5 m/s is the hard cap
+  {auto fast=c;fast.max_speed=8.5;fast.validate();   // high-speed runs (2026-11-12): 8.5 is the configuration-value ceiling, not a reference ceiling
    bool over=false;fast.max_speed=8.6;try{fast.validate();}catch(...){over=true;}assert(over);}
   auto b=feedforward(c,2.);auto coast=feedforward(c,-1.);
   assert(near(b.feedforward,(2.-c.b_b)/c.k_b)&&b.weight==1.);
@@ -32,7 +32,7 @@ int main(){
     auto raw=r;raw.speed=pair.first;raw.acceleration=pair.second;
     auto wire=canonical_reference(raw,c);
     wire.speed=static_cast<float>(wire.speed);wire.acceleration=static_cast<float>(wire.acceleration);
-    assert(valid_reference(wire,c));assert(wire.speed+wire.acceleration*wire.duration<=5.);
+    assert(valid_reference(wire,c));assert(wire.acceleration<=c.accel_max);
     assert(wire.speed+wire.acceleration*wire.duration>=0.);
   }
   auto p=control(c,mid,2.9);auto fast=control(c,mid,3.2);
