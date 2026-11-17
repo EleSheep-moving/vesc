@@ -17,6 +17,7 @@ struct Config {
   double blend_low=-.71,blend_high=1.12,kv=2.,ka=0.;
   double derivative_tau=.03,source_gap=.05,wheel_max_age=.1;
   double current_min=-15.,current_max=30.,max_speed=5.,accel_min=-1.5,accel_max=1.;
+  bool reference_speed_cap=true;  // v1 default; uncapped RL keeps only the zero lower bound
   // Experimental additive turn-load current. Inputs remain low-level signals.
   bool steering_compensation_enabled=false;
   double steering_compensation_gain=3.9724336681547934;
@@ -30,7 +31,7 @@ struct Config {
     if(k_b<=0||k_c<=0||blend_low>=blend_high||kv<=0||ka<0||derivative_tau<=0||
        source_gap<=0||source_gap>.05||wheel_max_age<=0||wheel_max_age>.1||
        current_min>=0||current_max<=0||current_min < -100||current_max>100||
-       max_speed<=0||max_speed>5||accel_min>=0||accel_max<=0||
+       max_speed<=0||accel_min>=0||accel_max<=0||
        steering_compensation_gain<0||steering_compensation_max_current<0||
        steering_compensation_max_current>100||steering_compensation_max_angle<=0||
        steering_compensation_max_angle>=1.5707963267948966)
@@ -49,6 +50,7 @@ struct Config {
     if(steering_compensation_enabled)
       canonical<<":steering_v1:"<<steering_compensation_gain<<':'<<steering_compensation_max_current
                <<':'<<steering_compensation_max_angle;
+    if(!reference_speed_cap) canonical<<":uncapped_reference_v2";
     // Stable configuration fingerprint, not a cryptographic provenance hash.
     std::uint64_t h=14695981039346656037ULL;
     for(unsigned char x:canonical.str()){h^=x;h*=1099511628211ULL;}
@@ -68,8 +70,8 @@ inline bool valid_reference(const Reference& r,const Config& c=Config{}) {
   const double epsilon=std::max(1e-9,time_epsilon(r.stamp,r.valid_until));
   return r.plan_id>0&&r.stamp>0&&r.duration>0&&r.duration<=.02+1e-9&&
     r.valid_until>r.stamp&&r.valid_until-r.stamp<=.1+epsilon&&
-    r.speed>=0&&r.speed<=c.max_speed&&r.acceleration>=c.accel_min&&r.acceleration<=c.accel_max&&
-    r.speed+r.acceleration*r.duration>=-1e-9&&r.speed+r.acceleration*r.duration<=c.max_speed+1e-9;
+    r.speed>=0&&(!c.reference_speed_cap||r.speed<=c.max_speed)&&r.acceleration>=c.accel_min&&r.acceleration<=c.accel_max&&
+    r.speed+r.acceleration*r.duration>=-1e-9&&(!c.reference_speed_cap||r.speed+r.acceleration*r.duration<=c.max_speed+1e-9);
 }
 inline ReferenceSample reference_sample(const Reference& r,double now,const Config& config=Config{}) {
   if(!valid_reference(r,config)||!std::isfinite(now))return {0.,0.,false,"invalid_reference"};
@@ -86,10 +88,10 @@ inline Reference canonical_reference(Reference r,const Config& config=Config{}) 
   config.validate();
   if(!valid_reference(r,config))throw std::invalid_argument("invalid reference before wire quantization");
   float speed=static_cast<float>(r.speed);
-  if(static_cast<double>(speed)>config.max_speed)speed=std::nextafter(speed,0.f);
+  if(config.reference_speed_cap&&static_cast<double>(speed)>config.max_speed)speed=std::nextafter(speed,0.f);
   r.speed=speed;
   const double low=std::max(config.accel_min,-r.speed/r.duration);
-  const double high=std::min(config.accel_max,(config.max_speed-r.speed)/r.duration);
+  const double high=config.reference_speed_cap?std::min(config.accel_max,(config.max_speed-r.speed)/r.duration):config.accel_max;
   float acceleration=static_cast<float>(std::clamp(r.acceleration,low,high));
   if(static_cast<double>(acceleration)>high)acceleration=std::nextafter(acceleration,-INFINITY);
   if(static_cast<double>(acceleration)<low)acceleration=std::nextafter(acceleration,INFINITY);
