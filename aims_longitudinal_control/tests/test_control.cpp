@@ -8,6 +8,8 @@ int main(){
   Config c;c.validate();assert(c.kv>0&&c.ka==0);
   auto id=c.identity();auto other=c;other.kv=1.;assert(other.identity()!=id);
   bool rejected=false;try{other.kv=0;other.validate();}catch(...){rejected=true;}assert(rejected);
+  {auto fast=c;fast.max_speed=8.5;fast.validate();   // high-speed runs (2026-11-12): 8.5 m/s is the hard cap
+   bool over=false;fast.max_speed=8.6;try{fast.validate();}catch(...){over=true;}assert(over);}
   auto b=feedforward(c,2.);auto coast=feedforward(c,-1.);
   assert(near(b.feedforward,(2.-c.b_b)/c.k_b)&&b.weight==1.);
   assert(near(coast.feedforward,(-1.-c.b_c)/c.k_c)&&coast.weight==0.);
