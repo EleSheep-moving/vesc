@@ -5,6 +5,9 @@
 using namespace aims_longitudinal_control;
 int main() {
   Config uncapped;
+  // The generator keeps the historical model ID while paired messages use the uncapped ID.
+  assert(uncapped.model_identity()=="bc_pd_v1-bda11df32faac175");
+  assert(uncapped.identity()=="bc_pd_v1-87f74f5c1968020e");
   Reference r{1,10.,.02,10.1,5.4,1.};
   uncapped.validate();assert(valid_reference(r,uncapped));
   auto wire=canonical_reference(r,uncapped);
@@ -20,6 +23,8 @@ int main() {
   r.speed=0.;r.acceleration=-1.;assert(!valid_reference(r,uncapped));
   // The existing turn compensation uses the same 5 m/s gain-scheduling input.
   uncapped.steering_compensation_enabled=true;
+  assert(uncapped.model_identity()=="bc_pd_v1-278d4401af883855");
+  assert(uncapped.identity()=="bc_pd_v1-d507a8996d786a6e");
   ReferenceSample fixed{5.4,0.,true,""};
   assert(control(uncapped,fixed,5.,0.,false,.2).steering==control(uncapped,fixed,8.,0.,false,.2).steering);
   Config larger=uncapped;larger.max_speed=6.;larger.validate();

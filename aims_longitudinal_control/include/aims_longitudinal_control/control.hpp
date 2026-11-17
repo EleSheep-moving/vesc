@@ -40,7 +40,12 @@ struct Config {
     if(!std::isfinite(current)) throw std::invalid_argument("nonfinite requested current");
     return std::clamp(current,current_min,current_max);
   }
-  std::string identity() const {
+  // Model manifests identify the numeric control parameters.
+  std::string model_identity() const { return identity_for(false); }
+  // Paired messages also identify the reference acceptance rules.
+  std::string identity() const { return identity_for(true); }
+ private:
+  std::string identity_for(bool include_reference_protocol) const {
     std::ostringstream canonical;canonical.imbue(std::locale::classic());canonical<<std::setprecision(17);
     canonical<<"bc_pd_v1";
     for(double x:{k_b,b_b,k_c,b_c,blend_low,blend_high,kv,ka,derivative_tau,
@@ -49,7 +54,7 @@ struct Config {
     if(steering_compensation_enabled)
       canonical<<":steering_v1:"<<steering_compensation_gain<<':'<<steering_compensation_max_current
                <<':'<<steering_compensation_max_angle;
-    canonical<<":uncapped_reference_v2";
+    if(include_reference_protocol) canonical<<":uncapped_reference_v2";
     // Stable configuration fingerprint, not a cryptographic provenance hash.
     std::uint64_t h=14695981039346656037ULL;
     for(unsigned char x:canonical.str()){h^=x;h*=1099511628211ULL;}
