@@ -109,6 +109,8 @@ def test_fast_loop(tmp_path, monkeypatch, divider):
             # Every tenth read is a full packet at the mean, which shifts one sample by 10 A.
             assert sum(m.state.avg_iq for m in core)/len(core) == pytest.approx(22.34, abs=1.2)
             assert all(m.state.speed == emulator.rpm for m in core)
+            assert all(m.state.temp_fet == pytest.approx(34.5) for m in core)
+            assert all(m.state.temp_motor == pytest.approx(41.2) for m in core)
             assert all(m.state.current_motor == pytest.approx(12.34) for m in core)
             assert not emulator.errors
             frames = [{v.key: v.value for v in a.status[0].values} for a in diagnostics[-20:]]
