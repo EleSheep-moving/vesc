@@ -60,6 +60,8 @@ class VescEmulator:
                     self.polls += 1
                     response = bytearray(74)
                     response[0] = 4
+                    response[1:3] = struct.pack('>h', 345)   # temp_fet = 34.5 C
+                    response[3:5] = struct.pack('>h', 412)   # temp_motor = 41.2 C
                     response[23:27] = struct.pack('>i', self.rpm)
                     response[5:9] = struct.pack('>i', 1234)
                     if self.fast_iq:
@@ -205,6 +207,8 @@ def test_driver_link(tmp_path, monkeypatch, rate, paused_clock, brake_max, offse
                 hz = sum(start+.2 <= t <= end-.2 for t, _ in samples)/duration
                 assert rate*.88 <= hz <= rate*1.12, hz
             assert all(m.state.speed == emulator.rpm for _, m in core)
+            assert all(m.state.temp_fet == pytest.approx(34.5) for _, m in core)
+            assert all(m.state.temp_motor == pytest.approx(41.2) for _, m in core)
             assert all(m.state.current_motor == pytest.approx(12.34) for _, m in core)
             assert all(decoded(p) == 6930+offset for p in packets if p[0] == 8)
             assert all(decoded(p) == int((.506-.5137*.1)*1000) for p in packets if p[0] == 12)
